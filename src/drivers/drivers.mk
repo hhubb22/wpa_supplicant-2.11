@@ -26,6 +26,12 @@ CONFIG_LIBNL3_ROUTE=y
 NEED_LIBNL=y
 endif
 
+ifdef CONFIG_DRIVER_MACSEC_DUMMY
+DRV_CFLAGS += -DCONFIG_DRIVER_MACSEC_DUMMY
+DRV_OBJS += src/drivers/driver_macsec_dummy.c
+NEED_DRV_WIRED_COMMON=1
+endif
+
 ifdef NEED_DRV_WIRED_COMMON
 DRV_OBJS += src/drivers/driver_wired_common.c
 endif
