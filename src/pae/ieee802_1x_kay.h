@@ -234,6 +234,11 @@ struct ieee802_1x_kay {
 
 	enum validate_frames vf;
 	enum confidentiality_offset co;
+
+	/* Optional: if set, send MKA to this unicast DA; RX also accepts
+	 * unicast-to-self MKA when configured. Default (unset) uses PAE group DA. */
+	u8 mka_dest_mac[ETH_ALEN];
+	bool mka_dest_mac_set;
 };
 
 

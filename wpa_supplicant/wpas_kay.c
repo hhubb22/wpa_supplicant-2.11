@@ -254,7 +254,17 @@ int ieee802_1x_alloc_kay_sm(struct wpa_supplicant *wpa_s, struct wpa_ssid *ssid)
 	if (res == NULL)
 		return -1;
 
-	wpa_s->kay = res;
+    wpa_s->kay = res;
+
+#ifdef CONFIG_MACSEC
+    /* Optional unicast DA for EAPOL-MKA in P2P/point-to-point scenarios:
+     * if configured on the network profile, use it for TX and accept
+     * unicast-to-self on RX. Default remains PAE group address. */
+    if (ssid->mka_dest_mac_set) {
+        os_memcpy(wpa_s->kay->mka_dest_mac, ssid->mka_dest_mac, ETH_ALEN);
+        wpa_s->kay->mka_dest_mac_set = 1;
+    }
+#endif /* CONFIG_MACSEC */
 
 	return 0;
 }

@@ -1497,6 +1497,7 @@ static const char *network_fields[] = {
 	"macsec_offload",
 	"macsec_port",
 	"mka_priority",
+	"mka_dest_mac",
 #endif /* CONFIG_MACSEC */
 #ifdef CONFIG_HS20
 	"update_identifier",

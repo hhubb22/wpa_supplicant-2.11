@@ -2310,11 +2310,50 @@ static char * wpa_config_write_mka_cak(const struct parse_data *data,
 
 
 static char * wpa_config_write_mka_ckn(const struct parse_data *data,
-				       struct wpa_ssid *ssid)
+                       struct wpa_ssid *ssid)
 {
-	if (!(ssid->mka_psk_set & MKA_PSK_SET_CKN))
-		return NULL;
-	return wpa_config_write_string_hex(ssid->mka_ckn, ssid->mka_ckn_len);
+    if (!(ssid->mka_psk_set & MKA_PSK_SET_CKN))
+        return NULL;
+    return wpa_config_write_string_hex(ssid->mka_ckn, ssid->mka_ckn_len);
+}
+
+static int wpa_config_parse_mka_dest_mac(const struct parse_data *data,
+                    struct wpa_ssid *ssid, int line,
+                    const char *value)
+{
+    if (value[0] == '\0' || os_strcmp(value, "\"\"") == 0 ||
+        os_strcmp(value, "any") == 0) {
+        ssid->mka_dest_mac_set = 0;
+        return 0;
+    }
+    if (hwaddr_aton(value, ssid->mka_dest_mac)) {
+        wpa_printf(MSG_ERROR, "Line %d: Invalid mka_dest_mac '%s'.",
+               line, value);
+        return -1;
+    }
+    ssid->mka_dest_mac_set = 1;
+    return 0;
+}
+
+static char * wpa_config_write_mka_dest_mac(const struct parse_data *data,
+                        struct wpa_ssid *ssid)
+{
+    char *value;
+    int res;
+
+    if (!ssid->mka_dest_mac_set)
+        return NULL;
+
+    value = os_malloc(20);
+    if (!value)
+        return NULL;
+    res = os_snprintf(value, 20, MACSTR, MAC2STR(ssid->mka_dest_mac));
+    if (os_snprintf_error(20, res)) {
+        os_free(value);
+        return NULL;
+    }
+    value[20 - 1] = '\0';
+    return value;
 }
 
 #endif /* NO_CONFIG_WRITE */
@@ -2723,6 +2762,7 @@ static const struct parse_data ssid_fields[] = {
 	{ INT_RANGE(macsec_csindex, 0, 1) },
 	{ FUNC_KEY(mka_cak) },
 	{ FUNC_KEY(mka_ckn) },
+	{ FUNC(mka_dest_mac) },
 #endif /* CONFIG_MACSEC */
 #ifdef CONFIG_HS20
 	{ INT(update_identifier) },

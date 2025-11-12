@@ -2467,8 +2467,16 @@ ieee802_1x_kay_encode_mkpdu(struct ieee802_1x_mka_participant *participant,
 	struct ieee8023_hdr *ether_hdr;
 	struct ieee802_1x_hdr *eapol_hdr;
 
-	ether_hdr = wpabuf_put(pbuf, sizeof(*ether_hdr));
-	os_memcpy(ether_hdr->dest, pae_group_addr, sizeof(ether_hdr->dest));
+    ether_hdr = wpabuf_put(pbuf, sizeof(*ether_hdr));
+    /* Default to PAE group address for MKA; if a unicast DA has been
+     * configured (P2P/point-to-point), use that instead. */
+    if (participant->kay->mka_dest_mac_set) {
+        os_memcpy(ether_hdr->dest, participant->kay->mka_dest_mac,
+              sizeof(ether_hdr->dest));
+    } else {
+        os_memcpy(ether_hdr->dest, pae_group_addr,
+              sizeof(ether_hdr->dest));
+    }
 	os_memcpy(ether_hdr->src, participant->kay->actor_sci.addr,
 		  sizeof(ether_hdr->dest));
 	ether_hdr->ethertype = host_to_be16(ETH_P_EAPOL);
@@ -3124,12 +3132,16 @@ static int ieee802_1x_kay_mkpdu_validity_check(struct ieee802_1x_kay *kay,
 		   MAC2STR(eth_hdr->dest), MAC2STR(eth_hdr->src),
 		   be_to_host16(eth_hdr->ethertype));
 
-	/* the destination address shall not be an individual address */
-	if (!ether_addr_equal(eth_hdr->dest, pae_group_addr)) {
-		wpa_printf(MSG_DEBUG,
-			   "KaY: ethernet destination address is not PAE group address");
-		return -1;
-	}
+    /* By default, MKA uses the PAE group address. If a unicast DA has been
+     * configured, accept MKA frames sent unicast to our own MAC as well. */
+    if (!ether_addr_equal(eth_hdr->dest, pae_group_addr)) {
+        if (!(kay->mka_dest_mac_set &&
+              ether_addr_equal(eth_hdr->dest, kay->actor_sci.addr))) {
+            wpa_printf(MSG_DEBUG,
+                   "KaY: ethernet destination address is neither PAE group nor unicast-to-self");
+            return -1;
+        }
+    }
 
 	wpa_printf(MSG_DEBUG,
 		   "KaY: Common EAPOL PDU structure: Protocol Version=%u Packet Type=%u Packet Body Length=%u",

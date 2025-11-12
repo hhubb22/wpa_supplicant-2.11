@@ -984,6 +984,16 @@ struct wpa_ssid {
 	 * mka_psk_set - Whether mka_ckn and mka_cak are set
 	 */
 	u8 mka_psk_set;
+
+	/**
+	 * mka_dest_mac - Optional unicast destination MAC for EAPOL-MKA
+	 *
+	 * When set, MKA frames are transmitted unicast to this MAC and RX accepts
+	 * both PAE group and unicast-to-self. When not set, default PAE group DA is
+	 * used and RX requires PAE group DA.
+	 */
+	u8 mka_dest_mac[ETH_ALEN];
+	int mka_dest_mac_set;
 #endif /* CONFIG_MACSEC */
 
 #ifdef CONFIG_HS20
